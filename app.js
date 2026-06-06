@@ -1783,3 +1783,166 @@ function downloadRealFile(filename) {
   document.body.removeChild(a);
   showToast(`Saved ${filename} to browser Downloads folder!`, "success");
 }
+
+// --------------------------------------------------
+// City / Location Autocomplete
+// --------------------------------------------------
+const WORLD_CITIES = [
+  "Abu Dhabi, UAE", "Abuja, Nigeria", "Accra, Ghana", "Addis Ababa, Ethiopia",
+  "Adelaide, Australia", "Ahmedabad, India", "Alexandria, Egypt", "Algiers, Algeria",
+  "Almaty, Kazakhstan", "Amman, Jordan", "Amsterdam, Netherlands", "Ankara, Turkey",
+  "Atlanta, GA, USA", "Auckland, New Zealand", "Austin, TX, USA",
+  "Baghdad, Iraq", "Baku, Azerbaijan", "Baltimore, MD, USA", "Bangalore, India",
+  "Bangkok, Thailand", "Barcelona, Spain", "Beijing, China", "Beirut, Lebanon",
+  "Belgrade, Serbia", "Berlin, Germany", "Bogotá, Colombia", "Boston, MA, USA",
+  "Brisbane, Australia", "Brussels, Belgium", "Bucharest, Romania", "Budapest, Hungary",
+  "Buenos Aires, Argentina", "Cairo, Egypt", "Calgary, Canada", "Caracas, Venezuela",
+  "Casablanca, Morocco", "Charlotte, NC, USA", "Chennai, India", "Chicago, IL, USA",
+  "Chongqing, China", "Colombo, Sri Lanka", "Columbus, OH, USA", "Copenhagen, Denmark",
+  "Dakar, Senegal", "Dallas, TX, USA", "Damascus, Syria", "Dar es Salaam, Tanzania",
+  "Delhi, India", "Denver, CO, USA", "Detroit, MI, USA", "Dhaka, Bangladesh",
+  "Doha, Qatar", "Dubai, UAE", "Dublin, Ireland", "Durban, South Africa",
+  "Edinburgh, UK", "Edmonton, Canada", "Frankfurt, Germany", "Glasgow, UK",
+  "Guadalajara, Mexico", "Guangzhou, China", "Guatemala City, Guatemala",
+  "Hanoi, Vietnam", "Havana, Cuba", "Helsinki, Finland", "Ho Chi Minh City, Vietnam",
+  "Hong Kong, China", "Honolulu, HI, USA", "Houston, TX, USA", "Hyderabad, India",
+  "Indianapolis, IN, USA", "Istanbul, Turkey", "Jakarta, Indonesia", "Johannesburg, South Africa",
+  "Kabul, Afghanistan", "Kampala, Uganda", "Karachi, Pakistan", "Kathmandu, Nepal",
+  "Kiev, Ukraine", "Kinshasa, DR Congo", "Kolkata, India", "Kuala Lumpur, Malaysia",
+  "Kuwait City, Kuwait", "Lagos, Nigeria", "Lahore, Pakistan", "Las Vegas, NV, USA",
+  "Lima, Peru", "Lisbon, Portugal", "London, UK", "Los Angeles, CA, USA",
+  "Luanda, Angola", "Lusaka, Zambia", "Lyon, France", "Madrid, Spain",
+  "Managua, Nicaragua", "Manila, Philippines", "Marseille, France", "Melbourne, Australia",
+  "Mexico City, Mexico", "Miami, FL, USA", "Milan, Italy", "Minneapolis, MN, USA",
+  "Minsk, Belarus", "Mogadishu, Somalia", "Monterrey, Mexico", "Montevideo, Uruguay",
+  "Montreal, Canada", "Moscow, Russia", "Mumbai, India", "Munich, Germany",
+  "Muscat, Oman", "Nairobi, Kenya", "Nashville, TN, USA", "New Delhi, India",
+  "New Orleans, LA, USA", "New York City, NY, USA", "Niamey, Niger",
+  "Oslo, Norway", "Ottawa, Canada", "Ouagadougou, Burkina Faso",
+  "Panama City, Panama", "Paris, France", "Perth, Australia", "Philadelphia, PA, USA",
+  "Phoenix, AZ, USA", "Portland, OR, USA", "Prague, Czech Republic", "Pune, India",
+  "Pyongyang, North Korea",
+  "Quito, Ecuador",
+  "Rabat, Morocco", "Riyadh, Saudi Arabia", "Rome, Italy",
+  "Sacramento, CA, USA", "San Antonio, TX, USA", "San Diego, CA, USA",
+  "San Francisco, CA, USA", "San José, Costa Rica", "Santiago, Chile",
+  "Santo Domingo, Dominican Republic", "São Paulo, Brazil", "Seattle, WA, USA",
+  "Seoul, South Korea", "Shanghai, China", "Singapore", "Sofia, Bulgaria",
+  "Stockholm, Sweden", "St. Louis, MO, USA", "Surabaya, Indonesia",
+  "Sydney, Australia",
+  "Taipei, Taiwan", "Tashkent, Uzbekistan", "Tbilisi, Georgia", "Tehran, Iran",
+  "Tel Aviv, Israel", "Tokyo, Japan", "Toronto, Canada", "Tunis, Tunisia",
+  "Ulaanbaatar, Mongolia",
+  "Vancouver, Canada", "Vienna, Austria", "Vilnius, Lithuania",
+  "Warsaw, Poland", "Washington, DC, USA", "Wellington, New Zealand",
+  "Yangon, Myanmar", "Yerevan, Armenia",
+  "Zagreb, Croatia", "Zurich, Switzerland"
+];
+
+(function initCityAutocomplete() {
+  const cityInput = document.getElementById('demo-3-city');
+  const suggestionList = document.getElementById('city-suggestions');
+  if (!cityInput || !suggestionList) return;
+
+  let activeIndex = -1;
+  let currentSuggestions = [];
+
+  function showSuggestions(query) {
+    const q = query.toLowerCase().trim();
+    if (q.length < 3) {
+      hideSuggestions();
+      return;
+    }
+
+    currentSuggestions = WORLD_CITIES.filter(city =>
+      city.toLowerCase().includes(q)
+    ).slice(0, 8); // max 8 items
+
+    if (currentSuggestions.length === 0) {
+      hideSuggestions();
+      return;
+    }
+
+    activeIndex = -1;
+    suggestionList.innerHTML = '';
+
+    currentSuggestions.forEach((city, idx) => {
+      const li = document.createElement('li');
+      // Highlight matched portion
+      const matchStart = city.toLowerCase().indexOf(q);
+      const before = city.substring(0, matchStart);
+      const match  = city.substring(matchStart, matchStart + q.length);
+      const after  = city.substring(matchStart + q.length);
+      li.innerHTML = `${before}<span class="city-match">${match}</span>${after}`;
+      li.setAttribute('data-value', city);
+      li.setAttribute('role', 'option');
+
+      li.addEventListener('mousedown', (e) => {
+        e.preventDefault(); // prevent blur from firing first
+        selectCity(city);
+      });
+
+      suggestionList.appendChild(li);
+    });
+
+    suggestionList.style.display = 'block';
+  }
+
+  function hideSuggestions() {
+    suggestionList.style.display = 'none';
+    activeIndex = -1;
+  }
+
+  function selectCity(city) {
+    cityInput.value = city;
+    hideSuggestions();
+    cityInput.focus();
+  }
+
+  function setActive(index) {
+    const items = suggestionList.querySelectorAll('li');
+    items.forEach(li => li.classList.remove('active'));
+    if (index >= 0 && index < items.length) {
+      items[index].classList.add('active');
+      items[index].scrollIntoView({ block: 'nearest' });
+    }
+    activeIndex = index;
+  }
+
+  cityInput.addEventListener('input', () => {
+    showSuggestions(cityInput.value);
+  });
+
+  cityInput.addEventListener('keydown', (e) => {
+    const items = suggestionList.querySelectorAll('li');
+    if (!items.length) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive(Math.min(activeIndex + 1, items.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive(Math.max(activeIndex - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIndex >= 0 && activeIndex < currentSuggestions.length) {
+        selectCity(currentSuggestions[activeIndex]);
+      }
+    } else if (e.key === 'Escape') {
+      hideSuggestions();
+    }
+  });
+
+  cityInput.addEventListener('blur', () => {
+    // Small delay so mousedown on list item fires first
+    setTimeout(hideSuggestions, 150);
+  });
+
+  // Close on outside click
+  document.addEventListener('click', (e) => {
+    if (!cityInput.contains(e.target) && !suggestionList.contains(e.target)) {
+      hideSuggestions();
+    }
+  });
+})();
+

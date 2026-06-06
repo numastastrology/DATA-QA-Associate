@@ -1102,9 +1102,10 @@ Three anomalies were flagged (including an Amazon duplicates check and an Adobe 
               <div class="try-it-section">
                 <div class="try-it-label"><i data-lucide="zap" style="width:14px;height:14px;color:#facc15;"></i> Try It Yourself — Enter Your Criteria</div>
                 <div class="try-it-controls">
-                  <div class="form-group" style="flex:2;">
+                  <div class="form-group" style="flex:2; position:relative;">
                     <label>City / Location</label>
-                    <input type="text" class="form-input" id="demo-3-city" placeholder="e.g. London, UK">
+                    <input type="text" class="form-input" id="demo-3-city" placeholder="e.g. London, UK" autocomplete="off">
+                    <ul class="city-suggestions" id="city-suggestions" style="display:none;"></ul>
                   </div>
                   <div class="form-group" style="flex:2;">
                     <label>Category / Tag</label>
